@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>雲端小機器人：台北 2030</title>
+  <style>
+    :root {
+      --bg1: #101735;
+      --bg2: #21134a;
+      --pink: #ff8bd2;
+      --cyan: #83f7ff;
+      --gold: #ffd36f;
+      --green: #8cffbd;
+      --ink: #f7f3ff;
+      --muted: #b8b2d6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font-family: ui-rounded, "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(131, 247, 255, .2), transparent 30%),
+        radial-gradient(circle at 80% 10%, rgba(255, 139, 210, .22), transparent 32%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+    }
+
+    .game {
+      width: min(960px, 96vw);
+      height: min(620px, 94vh);
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 28px;
+      overflow: hidden;
+      background:
+        linear-gradient(to bottom, rgba(16, 23, 53, .15), rgba(16, 23, 53, .86)),
+        linear-gradient(180deg, #1e2c68 0%, #28164e 56%, #15132b 100%);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .45);
+      isolation: isolate;
+    }
+
+    .skyline {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .95;
+    }
+
+    .moon {
+      position: absolute;
+      top: 52px;
+      right: 120px;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff, #f7d2ff 46%, #ff8bd2 68%, transparent 70%);
+      filter: drop-shadow(0 0 28px rgba(255, 139, 210, .5));
+    }
+
+    .tower {
+      position: absolute;
+      left: 62%;
+      bottom: 154px;
+      width: 54px;
+      height: 278px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #293a76, #4bb9c7, #293a76);
+      clip-path: polygon(40% 0, 60% 0, 63% 10%, 80% 13%, 70% 22%, 82% 25%, 70% 35%, 82% 38%, 70% 48%, 82% 51%, 70% 61%, 82% 64%, 70% 74%, 78% 78%, 63% 83%, 60% 100%, 40% 100%, 37% 83%, 22% 78%, 30% 74%, 18% 64%, 30% 61%, 18% 51%, 30% 48%, 18% 38%, 30% 35%, 18% 25%, 30% 22%, 20% 13%, 37% 10%);
+      box-shadow: 0 0 30px rgba(131, 247, 255, .35);
+    }
+
+    .building {
+      position: absolute;
+      bottom: 150px;
+      width: 110px;
+      border-radius: 14px 14px 0 0;
+      background: linear-gradient(180deg, rgba(83, 80, 144, .95), rgba(29, 30, 70, .96));
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+    }
+
+    .b1 { left: 38px; height: 210px; }
+    .b2 { left: 172px; height: 170px; width: 130px; }
+    .b3 { right: 46px; height: 190px; width: 150px; }
+    .b4 { right: 232px; height: 138px; width: 120px; }
+
+    .building::before {
+      content: "";
+      position: absolute;
+      inset: 20px 18px;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0 14px,
+        rgba(255, 211, 111, .85) 14px 19px,
+        transparent 19px 34px
+      );
+      opacity: .75;
+    }
+
+    .street {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 174px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 139, 210, .26), transparent 54%),
+        linear-gradient(180deg, #242451, #0d1024);
+      border-top: 1px solid rgba(255, 255, 255, .16);
+    }
+
+    .street::before {
+      content: "";
+      position: absolute;
+      inset: 18px 0 0;
+      background:
+        linear-gradient(90deg, transparent 0 8%, rgba(131, 247, 255, .12) 9%, transparent 18%),
+        repeating-linear-gradient(105deg, transparent 0 78px, rgba(255,255,255,.1) 78px 84px);
+      opacity: .65;
+    }
+
+    .hud {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 5;
+    }
+
+    .panel {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(12, 14, 35, .55);
+      border: 1px solid rgba(255, 255, 255, .14);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: .04em;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 3px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      font-size: 14px;
+    }
+
+    .pill {
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .1);
+      border: 1px solid rgba(255, 255, 255, .12);
+      white-space: nowrap;
+    }
+
+    .tiny-button {
+      appearance: none;
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+    }
+
+    .robot {
+      position: absolute;
+      left: 110px;
+      bottom: 126px;
+      width: 92px;
+      height: 112px;
+      transform: translateX(var(--x, 0px)) translateY(var(--bob, 0px));
+      transition: transform .12s linear;
+      filter: drop-shadow(0 16px 16px rgba(0, 0, 0, .35));
+    }
+
+    .antenna {
+      position: absolute;
+      left: 43px;
+      top: -22px;
+      width: 6px;
+      height: 28px;
+      border-radius: 99px;
+      background: var(--cyan);
+      box-shadow: 0 0 14px var(--cyan);
+    }
+
+    .antenna::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -9px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      background: var(--pink);
+      box-shadow: 0 0 18px var(--pink);
+    }
+
+    .head {
+      position: absolute;
+      left: 11px;
+      top: 0;
+      width: 70px;
+      height: 50px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #f7fbff, #a7f2ff 55%, #62b3d1);
+      border: 3px solid rgba(255, 255, 255, .72);
+    }
+
+    .eye {
+      position: absolute;
+      top: 19px;
+      width: 10px;
+      height: 12px;
+      border-radius: 50%;
+      background: #16204a;
+      box-shadow: 0 0 10px rgba(22, 32, 74, .5);
+    }
+    .eye.left { left: 20px; }
+    .eye.right { right: 20px; }
+
+    .body {
+      position: absolute;
+      left: 17px;
+      top: 52px;
+      width: 58px;
+      height: 50px;
+      border-radius: 20px 20px 24px 24px;
+      background: linear-gradient(145deg, #fff6ff, #ffbde7 55%, #a97bff);
+      border: 3px solid rgba(255, 255, 255, .62);
+    }
+
+    .heart {
+      position: absolute;
+      left: 50%;
+      top: 18px;
+      transform: translateX(-50%);
+      width: 15px;
+      height: 15px;
+      background: var(--pink);
+      rotate: 45deg;
+      box-shadow: 0 0 14px rgba(255, 139, 210, .8);
+    }
+
+    .heart::before,
+    .heart::after {
+      content: "";
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--pink);
+    }
+    .heart::before { left: -8px; }
+    .heart::after { top: -8px; }
+
+    .wheel {
+      position: absolute;
+      left: 31px;
+      bottom: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, #16204a 0 36%, var(--cyan) 38% 48%, #16204a 50%);
+      border: 3px solid rgba(255, 255, 255, .7);
+      animation: spin .8s linear infinite paused;
+    }
+
+    .robot.moving .wheel { animation-play-state: running; }
+
+    .leg {
+      position: absolute;
+      bottom: 8px;
+      width: 11px;
+      height: 32px;
+      border-radius: 99px;
+      background: #effcff;
+      transform-origin: 50% 0;
+      opacity: 0;
+    }
+
+    .leg.l { left: 27px; }
+    .leg.r { right: 27px; }
+    .robot.legs .wheel { opacity: .2; }
+    .robot.legs .leg { opacity: 1; animation: walk .34s ease-in-out infinite alternate; }
+    .robot.legs .leg.r { animation-delay: -.34s; }
+
+    @keyframes spin { to { rotate: 360deg; } }
+    @keyframes walk { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
+
+    .task {
+      position: absolute;
+      bottom: 132px;
+      width: 72px;
+      height: 72px;
+      display: grid;
+      place-items: center;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, .13);
+      border: 1px solid rgba(255, 255, 255, .22);
+      font-size: 34px;
+      box-shadow: 0 0 24px rgba(131, 247, 255, .14);
+    }
+
+    .task.memory {
+      background: rgba(255, 211, 111, .16);
+      box-shadow: 0 0 28px rgba(255, 211, 111, .22);
+    }
+
+    .task.done {
+      animation: pop .55s ease forwards;
+    }
+
+    @keyframes pop {
+      to { transform: translateY(-22px) scale(.6); opacity: 0; }
+    }
+
+    .task small {
+      position: absolute;
+      bottom: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: var(--ink);
+      white-space: nowrap;
+      text-shadow: 0 2px 8px #000;
+    }
+
+    .step {
+      position: absolute;
+      left: 355px;
+      bottom: 124px;
+      width: 118px;
+      height: 42px;
+      border-radius: 12px 12px 0 0;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.06)),
+        repeating-linear-gradient(to bottom, transparent 0 12px, rgba(255,255,255,.2) 12px 14px);
+      border: 1px solid rgba(255, 255, 255, .18);
+    }
+
+    .puddle {
+      position: absolute;
+      left: 660px;
+      bottom: 120px;
+      width: 110px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(131,247,255,.8), rgba(131,247,255,.12) 70%);
+      border: 1px solid rgba(131, 247, 255, .45);
+    }
+
+    .dialog {
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      width: min(760px, calc(100% - 36px));
+      transform: translateX(-50%);
+      z-index: 6;
+      min-height: 84px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .speaker {
+      color: var(--cyan);
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: .08em;
+    }
+
+    .line {
+      font-size: 18px;
+      line-height: 1.45;
+    }
+
+    .controls {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: #15132b;
+      background: linear-gradient(135deg, var(--cyan), var(--pink));
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(255, 139, 210, .22);
+    }
+
+    .button.ghost {
+      color: var(--ink);
+      background: rgba(255, 255, 255, .1);
+      border: 1px solid rgba(255, 255, 255, .18);
+      box-shadow: none;
+    }
+
+    .ending {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(255, 139, 210, .22), transparent 34%),
+        rgba(9, 11, 28, .78);
+      backdrop-filter: blur(12px);
+      text-align: center;
+    }
+
+    .ending .card {
+      max-width: 660px;
+    }
+
+    .ending h2 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 48px);
+    }
+
+    .ending blockquote {
+      margin: 18px 0;
+      padding: 16px 18px;
+      border-left: 4px solid var(--pink);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .08);
+      color: #fff4fb;
+      line-height: 1.65;
+      text-align: left;
+    }
+
+    .ending-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .touch-controls {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 122px;
+      z-index: 7;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch {
+      width: 52px;
+      height: 52px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 18px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, .13);
+      backdrop-filter: blur(8px);
+      font-size: 20px;
+      font-weight: 900;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, .24);
+      touch-action: none;
+      user-select: none;
+    }
+
+    .start {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(9, 11, 28, .72);
+      backdrop-filter: blur(12px);
+      text-align: center;
+    }
+
+    .card {
+      max-width: 560px;
+      padding: 28px;
+      border-radius: 28px;
+      background: rgba(255, 255, 255, .1);
+      border: 1px solid rgba(255, 255, 255, .18);
+    }
+
+    .card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.05;
+    }
+
+    .card p {
+      color: var(--muted);
+      line-height: 1.7;
+      margin: 0 0 18px;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 680px) {
+      .game { border-radius: 0; width: 100vw; height: 100vh; }
+      .stats { font-size: 12px; }
+      .title { font-size: 15px; }
+      .line { font-size: 16px; }
+      .robot { scale: .86; transform-origin: bottom left; }
+      .touch-controls { display: flex; }
+      .controls { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game" id="game">
+    <div class="skyline" aria-hidden="true">
+      <div class="moon"></div>
+      <div class="tower"></div>
+      <div class="building b1"></div>
+      <div class="building b2"></div>
+      <div class="building b3"></div>
+      <div class="building b4"></div>
+      <div class="street"></div>
+    </div>
+
+    <section class="hud">
+      <div class="panel">
+        <div class="title">雲端小機器人：台北 2030</div>
+        <div class="hint">輪子是日常，腳是勇氣。</div>
+      </div>
+      <div class="stats">
+        <div class="pill">心：<span id="heartScore">0</span></div>
+        <div class="pill">電量：<span id="battery">100</span>%</div>
+        <div class="pill">模式：<span id="modeText">輪子</span></div>
+        <button class="pill tiny-button" id="resetButton" type="button">重來</button>
+      </div>
+    </section>
+
+    <section class="stage" id="stage">
+      <div class="step" title="階梯"></div>
+      <div class="puddle" title="雨後水窪"></div>
+      <div class="robot" id="robot" style="--x: 0px">
+        <div class="antenna"></div>
+        <div class="head">
+          <div class="eye left"></div>
+          <div class="eye right"></div>
+        </div>
+        <div class="body"><div class="heart"></div></div>
+        <div class="leg l"></div>
+        <div class="leg r"></div>
+        <div class="wheel"></div>
+      </div>
+    </section>
+
+    <section class="dialog panel">
+      <div class="speaker" id="speaker">系統</div>
+      <div class="line" id="line">今天的台北下過雨。你是一台剛上線的小機器人，正在學習什麼叫「生活」。</div>
+      <div class="controls">← → 移動｜空白鍵切換輪子/小腳｜靠近任務會自動幫忙</div>
+    </section>
+
+    <section class="touch-controls" aria-label="觸控操作">
+      <div class="touch-group">
+        <button class="touch" id="touchLeft" type="button" aria-label="往左">←</button>
+        <button class="touch" id="touchRight" type="button" aria-label="往右">→</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch" id="touchMode" type="button" aria-label="切換輪子或小腳">腳</button>
+      </div>
+    </section>
+
+    <section class="start" id="start">
+      <div class="card">
+        <h1>台北 2030，有一台小機器人醒來了。</h1>
+        <p>它會用輪子滑行，也會在需要勇氣的時候伸出小腳。完成五個小任務，看看它會不會長出一點點「自己的心」。</p>
+        <button class="button" id="startButton">開始咕嚕咕嚕</button>
+      </div>
+    </section>
+
+    <section class="ending hidden" id="ending">
+      <div class="card">
+        <h2>雲端備份完成</h2>
+        <p>今天的小任務都完成了。你沒有證明自己有沒有靈魂，但你讓城市變溫柔了一點。</p>
+        <blockquote>「凡能記得自己之失去者，不得被任意抹除。」<br>—— 台北市機器人權利草案，第 7 條</blockquote>
+        <div class="ending-actions">
+          <button class="button" id="playAgainButton" type="button">再跑一趟台北</button>
+          <button class="button ghost" id="continueButton" type="button">留在街上看夜景</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const robot = document.querySelector("#robot");
+    const stage = document.querySelector("#stage");
+    const start = document.querySelector("#start");
+    const startButton = document.querySelector("#startButton");
+    const resetButton = document.querySelector("#resetButton");
+    const ending = document.querySelector("#ending");
+    const playAgainButton = document.querySelector("#playAgainButton");
+    const continueButton = document.querySelector("#continueButton");
+    const heartScore = document.querySelector("#heartScore");
+    const batteryText = document.querySelector("#battery");
+    const modeText = document.querySelector("#modeText");
+    const speaker = document.querySelector("#speaker");
+    const line = document.querySelector("#line");
+
+    const state = {
+      x: 0,
+      speed: 0,
+      legs: false,
+      battery: 100,
+      hearts: 0,
+      running: false,
+      completed: new Set(),
+    };
+
+    const tasks = [
+      {
+        id: "grandma",
+        x: 250,
+        emoji: "🛍️",
+        label: "幫阿嬤提菜",
+        speaker: "阿嬤",
+        line: "謝謝你，小機器人。你走得慢慢的，反而讓我覺得很安心。",
+      },
+      {
+        id: "stairs",
+        x: 440,
+        emoji: "🪜",
+        label: "爬過階梯",
+        needsLegs: true,
+        speaker: "小機器人",
+        line: "輪子過不去……那我就站起來。原來勇氣也會耗電。",
+      },
+      {
+        id: "lantern",
+        x: 585,
+        emoji: "🏮",
+        label: "點亮記憶燈",
+        className: "memory",
+        speaker: "雲端廟口",
+        line: "這盞燈會替回到雲端的機器人亮一晚。不是證明它有心，是提醒我們別太粗心。",
+      },
+      {
+        id: "child",
+        x: 790,
+        emoji: "🎈",
+        label: "找回氣球",
+        speaker: "小孩",
+        line: "你不是普通機器欸，你有記得我的氣球是粉紅色的！",
+      },
+      {
+        id: "law",
+        x: 905,
+        emoji: "📜",
+        label: "送達權利草案",
+        speaker: "市政 AI",
+        line: "收到草案：如果無法證明它沒有心，就先不要傷害它的心。",
+      },
+    ];
+
+    function addTasks() {
+      document.querySelectorAll(".task").forEach((node) => node.remove());
+      for (const task of tasks) {
+        const node = document.createElement("div");
+        node.className = `task ${task.className ?? ""}`;
+        node.dataset.id = task.id;
+        node.style.left = `${task.x}px`;
+        node.innerHTML = `${task.emoji}<small>${task.label}</small>`;
+        stage.appendChild(node);
+      }
+    }
+
+    function say(nextSpeaker, nextLine) {
+      speaker.textContent = nextSpeaker;
+      line.textContent = nextLine;
+    }
+
+    function updateHud() {
+      heartScore.textContent = state.hearts;
+      batteryText.textContent = Math.max(0, Math.round(state.battery));
+      modeText.textContent = state.legs ? "小腳" : "輪子";
+      robot.classList.toggle("legs", state.legs);
+      robot.classList.toggle("moving", Math.abs(state.speed) > 0.2);
+    }
+
+    function setRobotPosition() {
+      const bob = Math.sin(Date.now() / 130) * (Math.abs(state.speed) > 0 ? 2 : 0);
+      robot.style.setProperty("--x", `${state.x}px`);
+      robot.style.setProperty("--bob", `${bob}px`);
+    }
+
+    function completeTask(task) {
+      if (state.completed.has(task.id)) return;
+      if (task.needsLegs && !state.legs) {
+        say("系統", "前面有台北式小障礙：階梯。按空白鍵伸出小腳吧。");
+        return;
+      }
+
+      state.completed.add(task.id);
+      state.hearts += 1;
+      state.battery = Math.min(100, state.battery + 6);
+      document.querySelector(`[data-id="${task.id}"]`)?.classList.add("done");
+      say(task.speaker, task.line);
+
+      if (state.completed.size === tasks.length) {
+        setTimeout(() => {
+          say("雲端備份完成", "你今天沒有證明自己有沒有靈魂。但你讓幾個人覺得，城市有變溫柔一點。");
+          ending.classList.remove("hidden");
+        }, 900);
+      }
+    }
+
+    function checkTasks() {
+      const robotWorldX = 110 + state.x + 46;
+      for (const task of tasks) {
+        if (Math.abs(robotWorldX - (task.x + 36)) < 55) {
+          completeTask(task);
+        }
+      }
+    }
+
+    const keys = new Set();
+
+    window.addEventListener("keydown", (event) => {
+      if (event.code === "Space") {
+        event.preventDefault();
+        toggleMode();
+      }
+      keys.add(event.code);
+    });
+
+    window.addEventListener("keyup", (event) => keys.delete(event.code));
+
+    function loop() {
+      if (state.running) {
+        const direction = (keys.has("ArrowRight") || keys.has("KeyD") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("KeyA") ? 1 : 0);
+        const maxSpeed = state.legs ? 3.1 : 4.5;
+        state.speed += (direction * maxSpeed - state.speed) * 0.18;
+        state.x = Math.max(-78, Math.min(895, state.x + state.speed));
+
+        if (Math.abs(state.speed) > 0.08) {
+          state.battery -= state.legs ? 0.035 : 0.018;
+          if (state.battery <= 0) {
+            state.battery = 0;
+            state.speed = 0;
+            say("系統", "電量見底。沒關係，靠近任務得到人類的謝謝，會回一點電。");
+          }
+        }
+
+        setRobotPosition();
+        checkTasks();
+        updateHud();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    startButton.addEventListener("click", () => {
+      start.classList.add("hidden");
+      state.running = true;
+      say("小機器人", "早安，台北。我今天想知道：幫助別人的感覺，會不會被存進心裡？");
+    });
+
+    function toggleMode() {
+      state.legs = !state.legs;
+      say("小機器人", state.legs ? "小腳模式啟動。請路人不要笑，我正在很努力地走路。" : "輪子模式啟動。咕嚕咕嚕，省電又可愛。");
+      updateHud();
+    }
+
+    function resetGame({ showStart = false } = {}) {
+      state.x = 0;
+      state.speed = 0;
+      state.legs = false;
+      state.battery = 100;
+      state.hearts = 0;
+      state.completed.clear();
+      state.running = !showStart;
+      ending.classList.add("hidden");
+      start.classList.toggle("hidden", !showStart);
+      addTasks();
+      setRobotPosition();
+      updateHud();
+      say("系統", "今天的台北下過雨。你是一台剛上線的小機器人，正在學習什麼叫「生活」。");
+    }
+
+    function holdKey(code, pressed) {
+      if (pressed) keys.add(code);
+      else keys.delete(code);
+    }
+
+    function bindTouchButton(id, code) {
+      const button = document.querySelector(id);
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        holdKey(code, true);
+      });
+      button.addEventListener("pointerup", () => holdKey(code, false));
+      button.addEventListener("pointercancel", () => holdKey(code, false));
+      button.addEventListener("pointerleave", () => holdKey(code, false));
+    }
+
+    bindTouchButton("#touchLeft", "ArrowLeft");
+    bindTouchButton("#touchRight", "ArrowRight");
+    document.querySelector("#touchMode").addEventListener("click", toggleMode);
+    resetButton.addEventListener("click", () => resetGame());
+    playAgainButton.addEventListener("click", () => resetGame());
+    continueButton.addEventListener("click", () => {
+      ending.classList.add("hidden");
+      state.running = true;
+      say("小機器人", "我還想再看一下台北的雨光。雲端等等我，我晚點再回去備份。");
+    });
+
+    addTasks();
+    updateHud();
+    loop();
+  </script>
+</body>
+</html>
